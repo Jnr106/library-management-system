@@ -11,6 +11,7 @@ import {
   DefaultValuePipe,
   ParseIntPipe,
   UseGuards,
+  Request,
 } from '@nestjs/common';
 
 import { BooksService } from './books.service.js';
@@ -20,10 +21,16 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 
-
 @Controller('books')
 export class BooksController {
   constructor(private booksService: BooksService) {}
+
+  // GET /books/recommendations
+  @Get('recommendations')
+  @UseGuards(JwtAuthGuard)
+  getRecommendations(@Request() req: { user: { userId: number } }) {
+    return this.booksService.getRecommendations(req.user.userId);
+  }
 
   // GET /books?genreId=1&search=Things&page=1&limit=10
   @Get()

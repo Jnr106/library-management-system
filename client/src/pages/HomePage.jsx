@@ -12,6 +12,9 @@ function HomePage() {
   const [search, setSearch] = useState('')
   const [genreId, setGenreId] = useState('')
   const [genres, setGenres] = useState([])
+  const [recommendations, setRecommendations] = useState([])
+  const [recommendationsError, setRecommendationsError] = useState('')
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false)
 
   const handleSearch = useCallback((value) => {
     setSearch(value)
@@ -35,6 +38,40 @@ function HomePage() {
     fetchGenres()
   }, [])
 
+  useEffect(() => {
+    async function fetchRecommendations() {
+      const token = localStorage.getItem('token')
+
+      if (!token) {
+        setRecommendations([])
+        return
+      }
+
+      setRecommendationsLoading(true)
+      setRecommendationsError('')
+
+      try {
+        const response = await axios.get(
+          `${API_URL}/books/recommendations`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        )
+
+        setRecommendations(Array.isArray(response.data) ? response.data : [])
+      } catch (error) {
+        console.error('Failed to load recommendations:', error)
+        setRecommendationsError('Recommendations are currently unavailable.')
+      } finally {
+        setRecommendationsLoading(false)
+      }
+    }
+
+    fetchRecommendations()
+  }, [])
+
   return (
     <div className="app">
       <Navbar />
@@ -44,6 +81,30 @@ function HomePage() {
           <h2>Welcome to the Library</h2>
           <p>Discover, explore and manage your book collection.</p>
         </section>
+
+        {localStorage.getItem('token') && (
+          <section className="books-section">
+            <h2>Recommended for You</h2>
+            <p>Books selected based on your borrowing history.</p>
+
+            {recommendationsLoading && <p>Loading recommendations...</p>}
+
+            {recommendationsError && <p>{recommendationsError}</p>}
+
+            {!recommendationsLoading &&
+              !recommendationsError &&
+              recommendations.length === 0 && (
+                <p>
+                  No recommendations available yet. Borrow books to receive
+                  personalised suggestions.
+                </p>
+              )}
+
+            {!recommendationsLoading && recommendations.length > 0 && (
+              <BookGrid search="" genreId="" books={recommendations} />
+            )}
+          </section>
+        )}
 
         <section className="books-section">
           <h2>Our Books</h2>
