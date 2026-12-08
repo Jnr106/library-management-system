@@ -5,12 +5,19 @@ import BookCard from './BookCard.jsx'
 
 const API_URL = import.meta.env.VITE_API_URL
 
-function BookGrid({ search, genreId }) {
+function BookGrid({ search, genreId, books: suppliedBooks }) {
   const [books, setBooks] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!suppliedBooks)
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (suppliedBooks !== undefined) {
+      setBooks(suppliedBooks)
+      setLoading(false)
+      setError('')
+      return
+    }
+
     let cancelled = false
 
     async function fetchBooks() {
@@ -48,7 +55,7 @@ function BookGrid({ search, genreId }) {
     return () => {
       cancelled = true
     }
-  }, [search, genreId])
+  }, [search, genreId, suppliedBooks])
 
   if (loading) return <p className="status-message">Loading books...</p>
 

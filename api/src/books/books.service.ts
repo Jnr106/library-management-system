@@ -35,26 +35,14 @@ export class BooksService {
         ...(genreId !== undefined && { genreId }),
         ...(search && {
           OR: [
-            {
-              title: {
-                contains: search,
-                mode: 'insensitive',
-              },
-            },
-            {
-              author: {
-                contains: search,
-                mode: 'insensitive',
-              },
-            },
+            { title: { contains: search, mode: 'insensitive' } },
+            { author: { contains: search, mode: 'insensitive' } },
           ],
         }),
       },
       skip: (page - 1) * limit,
       take: limit,
-      include: {
-        genre: true,
-      },
+      include: { genre: true },
     });
   }
 
@@ -62,9 +50,7 @@ export class BooksService {
   async findOne(id: number) {
     const book = await this.prisma.book.findUnique({
       where: { id },
-      include: {
-        genre: true,
-      },
+      include: { genre: true },
     });
 
     if (!book) {
@@ -74,13 +60,53 @@ export class BooksService {
     return book;
   }
 
+  // Personalized book recommendations based on reading history
+  async getRecommendations(userId: number) {
+    const borrowedBooks = await this.prisma.borrowRequest.findMany({
+      where: {
+        userId,
+        status: { in: ['BORROWED', 'RETURNED', 'OVERDUE'] },
+      },
+      select: {
+        bookId: true,
+        book: {
+          select: { genreId: true },
+        },
+      },
+    });
+
+    const preferredGenreIds = [
+      ...new Set(borrowedBooks.map((item) => item.book.genreId)),
+    ];
+
+    const excludedBookIds = [
+      ...new Set(borrowedBooks.map((item) => item.bookId)),
+    ];
+
+    if (preferredGenreIds.length === 0) {
+      return this.prisma.book.findMany({
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        include: { genre: true },
+      });
+    }
+
+    return this.prisma.book.findMany({
+      where: {
+        genreId: { in: preferredGenreIds },
+        id: { notIn: excludedBookIds },
+      },
+      take: 5,
+      orderBy: { createdAt: 'desc' },
+      include: { genre: true },
+    });
+  }
+
   // Create a new book
   create(createBookDto: CreateBookDto) {
     return this.prisma.book.create({
       data: createBookDto,
-      include: {
-        genre: true,
-      },
+      include: { genre: true },
     });
   }
 
@@ -89,9 +115,7 @@ export class BooksService {
     return this.prisma.book.update({
       where: { id },
       data: updateBookDto,
-      include: {
-        genre: true,
-      },
+      include: { genre: true },
     });
   }
 
